@@ -1,12 +1,12 @@
 package com.dropchop.recyclone.base.jackson;
 
+import com.dropchop.recyclone.base.api.model.utils.Iso8601;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonSerializer;
 import com.fasterxml.jackson.databind.SerializerProvider;
 
 import java.io.IOException;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class ZonedDateTimeSerializer extends JsonSerializer<ZonedDateTime> {
 
@@ -16,7 +16,6 @@ public class ZonedDateTimeSerializer extends JsonSerializer<ZonedDateTime> {
     JsonGenerator jsonGenerator,
     SerializerProvider serializerProvider) throws IOException {
 
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSX");
-    jsonGenerator.writeString(formatter.format(zonedDateTime));
+    jsonGenerator.writeString(Iso8601.DATE_TIME_MS_TZ_FORMATTER.get().format(zonedDateTime));
   }
 }

@@ -1,5 +1,7 @@
 package com.dropchop.recyclone.base.es.repo.query;
 
+import com.dropchop.recyclone.base.api.model.invoke.ErrorCode;
+import com.dropchop.recyclone.base.api.model.invoke.ServiceException;
 import com.dropchop.recyclone.base.api.model.query.aggregation.Sort;
 import com.dropchop.recyclone.base.api.model.utils.Iso8601;
 import com.dropchop.recyclone.base.dto.model.invoke.QueryParams;
@@ -17,6 +19,8 @@ import static com.dropchop.recyclone.base.api.model.query.Aggregation.Wrapper.*;
 import static com.dropchop.recyclone.base.api.model.query.Aggregation.topHits;
 import static com.dropchop.recyclone.base.api.model.query.Condition.*;
 import static com.dropchop.recyclone.base.api.model.query.ConditionOperator.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * @author Nikola Ivačič <nikola.ivacic@dropchop.com> on 29. 01. 2026.
@@ -32,15 +36,15 @@ class DefaultElasticQueryBuilderTest {
                 field(
                     "updated",
                     gteLt(
-                        Iso8601.fromIso("2024-09-19T10:12:01.123"),
-                        Iso8601.fromIso("2024-09-20T11:00:01.123")
+                        Iso8601.fromIso("2024-09-19T10:12:01.123+02:00"),
+                        Iso8601.fromIso("2024-09-20T11:00:01.123+02:00")
                     )
                 ),
                 and(
                     field("neki", in("one", "two", "three")),
-                    field("created", lt(Iso8601.fromIso("2024-09-19T10:12:01.123")))
+                    field("created", lt(Iso8601.fromIso("2024-09-19T10:12:01.123+02:00")))
                 ),
-                field("modified", Iso8601.fromIso("2024-09-19T10:12:01.123")),
+                field("modified", Iso8601.fromIso("2024-09-19T10:12:01.123+02:00")),
                 not(
                     field(
                         "uuid", in("6ad7cbc2-fdc3-4eb3-bb64-ba6a510004db", "c456c510-3939-4e2a-98d1-3d02c5d2c609")
@@ -48,7 +52,7 @@ class DefaultElasticQueryBuilderTest {
                 )
             ),
             field("type", in(1, 2, 3)),
-            field("created", Iso8601.fromIso("2024-09-19T10:12:01.123")),
+            field("created", Iso8601.fromIso("2024-09-19T10:12:01.123+02:00")),
             field("miki", null)
         ).and(
             field("type2", in(1, 2, 3)),
@@ -89,8 +93,8 @@ class DefaultElasticQueryBuilderTest {
               "should" : [ {
                 "range" : {
                   "updated" : {
-                    "gte" : "2024-09-19T10:12:01.123+02",
-                    "lt" : "2024-09-20T11:00:01.123+02"
+                    "gte" : "2024-09-19T10:12:01.123+02:00",
+                    "lt" : "2024-09-20T11:00:01.123+02:00"
                   }
                 }
               }, {
@@ -102,14 +106,14 @@ class DefaultElasticQueryBuilderTest {
                   }, {
                     "range" : {
                       "created" : {
-                        "lt" : "2024-09-19T10:12:01.123+02"
+                        "lt" : "2024-09-19T10:12:01.123+02:00"
                       }
                     }
                   } ]
                 }
               }, {
                 "term" : {
-                  "modified" : "2024-09-19T10:12:01.123+02"
+                  "modified" : "2024-09-19T10:12:01.123+02:00"
                 }
               }, {
                 "bool" : {
@@ -128,7 +132,7 @@ class DefaultElasticQueryBuilderTest {
             }
           }, {
             "term" : {
-              "created" : "2024-09-19T10:12:01.123+02"
+              "created" : "2024-09-19T10:12:01.123+02:00"
             }
           }, {
             "terms" : {
@@ -288,6 +292,31 @@ class DefaultElasticQueryBuilderTest {
 
     String json = ob.writeValueAsString(correct);
     JSONAssert.assertEquals(correctJson, json, true);
+  }
+
+  @Test
+  void buildsQuotedSingleWordSearch() {
+    QueryParams params = QueryParams.builder()
+        .condition(and(advancedText("text", "\"example\"")))
+        .build();
+    ObjectMapper mapper = new ObjectMapperFactory().createObjectMapper();
+
+    assertEquals(
+        "example",
+        mapper.valueToTree(new DefaultElasticQueryBuilder().build(params))
+            .at("/query/bool/must/bool/should/match_phrase/text/query")
+            .asText()
+    );
+  }
+
+  @Test
+  void rejectsTextSearchWithoutTerms() {
+    QueryParams params = QueryParams.builder()
+        .condition(and(advancedText("text", "\"\"")))
+        .build();
+
+    ServiceException failure = assertThrows(ServiceException.class, () -> new DefaultElasticQueryBuilder().build(params));
+    assertEquals(ErrorCode.parameter_validation_error, failure.getStatusMessages().getFirst().getCode());
   }
 
   @Test

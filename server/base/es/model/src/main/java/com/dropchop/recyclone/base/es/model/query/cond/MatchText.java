@@ -1,5 +1,7 @@
 package com.dropchop.recyclone.base.es.model.query.cond;
 
+import com.dropchop.recyclone.base.api.model.invoke.ErrorCode;
+import com.dropchop.recyclone.base.api.model.invoke.ServiceException;
 import com.dropchop.recyclone.base.api.model.legacy.text.ExpressionParser;
 import com.dropchop.recyclone.base.api.model.legacy.text.ExpressionToken;
 import com.dropchop.recyclone.base.api.model.legacy.text.Or;
@@ -20,17 +22,37 @@ public class MatchText extends QueryField {
   private final List<ExpressionToken> tokens;
   private final Integer slop;
 
+  private IQueryObject mapTerm(Bool query, String fieldName, AdvancedText advancedText, ExpressionToken token) {
+    StringBuilder sequence = token.getExpression();
+    if (token.isWildcard()) {
+      return new Wildcard(query, fieldName, sequence.toString().toLowerCase(), advancedText.getCaseInsensitive());
+    }
+    if (token.isPrefix()) {
+      if (sequence.length() <= 1) {
+        return null;
+      }
+      String prefix = sequence.substring(0, sequence.length() - 1).toLowerCase();
+      return new Prefix(query, fieldName, prefix, advancedText.getCaseInsensitive());
+    }
+    if (sequence.isEmpty()) {
+      return null;
+    }
+    return new Match(query, fieldName, sequence.toString());
+  }
+
   private void mapAdvancedText(Bool query, String fieldName, AdvancedText advancedText, List<ExpressionToken> tokens) {
-    for(ExpressionToken token : tokens) {
+    for (ExpressionToken token : tokens) {
       IQueryObject subQuery = null;
       if (token instanceof com.dropchop.recyclone.base.api.model.legacy.text.Phrase phrase) {
         List<ExpressionToken> subTokens = phrase.getExpressionTokens();
         if (subTokens.size() == 1) {
-          StringBuilder sequence = subTokens.getFirst().getExpression();
-          if (sequence.length() <= 1) {
-            continue;
+          ExpressionToken term = subTokens.getFirst();
+          StringBuilder sequence = term.getExpression();
+          if (term.isPrefix() || term.isWildcard()) {
+            subQuery = mapTerm(query, fieldName, advancedText, term);
+          } else if (!sequence.isEmpty()) {
+            subQuery = new MatchPhrase(query, fieldName, sequence.toString(), advancedText.getSlop(), null);
           }
-          //subQuery = new QueryNodeObject.MatchNodeObject(name, sequence.toString());
         } else if (subTokens.size() > 1) {
           SpanNear spanQuery = new SpanNear(query, advancedText.getSlop(), advancedText.getInOrder());
           boolean added = false;
@@ -68,28 +90,8 @@ public class MatchText extends QueryField {
         }
       } else if (token instanceof Or orTokens) {
         this.mapAdvancedText(query, fieldName, advancedText, orTokens.getExpressionTokens());
-      } else if (token.isWildcard()) {
-        StringBuilder sequence = token.getExpression();
-        String tok = sequence.toString().toLowerCase();
-        subQuery = new com.dropchop.recyclone.base.es.model.query.cond.Wildcard(
-            query, fieldName, tok, advancedText.getCaseInsensitive()
-        );
-      } else if (token.isPrefix()) {
-        StringBuilder sequence = token.getExpression();
-        if (sequence.length() <= 1) {
-          continue;
-        }
-        String tok = sequence.toString().toLowerCase();
-        if (sequence.charAt(sequence.length() - 1) == '*') {
-          tok = sequence.substring(0, sequence.length() - 1).toLowerCase();
-        }
-        subQuery = new Prefix(query, fieldName, tok, advancedText.getCaseInsensitive());
       } else {
-        StringBuilder sequence = token.getExpression();
-        if (sequence.length() <= 0) {
-          continue;
-        }
-        subQuery = new com.dropchop.recyclone.base.es.model.query.cond.Match(query, fieldName, sequence.toString());
+        subQuery = mapTerm(query, fieldName, advancedText, token);
       }
       if (subQuery == null) {
         continue;
@@ -112,8 +114,9 @@ public class MatchText extends QueryField {
     Bool query = new Bool(this);
     this.tokens = ExpressionParser.parse(advancedText.getValue(), false, true, true);
     mapAdvancedText(query, this.fieldName, advancedText, this.tokens);
-    if (!query.isEmpty()) {
-      this.putAll(query);
+    if (query.isEmpty()) {
+      throw new ServiceException(ErrorCode.parameter_validation_error, "Text query contains no searchable terms.");
     }
+    this.putAll(query);
   }
 }

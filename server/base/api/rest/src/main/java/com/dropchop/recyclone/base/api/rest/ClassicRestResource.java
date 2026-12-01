@@ -11,11 +11,15 @@ import java.util.List;
  */
 @SuppressWarnings("unused")
 public interface ClassicRestResource<T> {
-  default List<T> unwrap(Result<T> result) {
+  static <T> List<T> unwrapResult(Result<T> result) {
     if (result == null) {
       return Collections.emptyList();
     }
     return result.getData();
+  }
+
+  default List<T> unwrap(Result<T> result) {
+    return unwrapResult(result);
   }
 
   default T unwrapFirst(Result<T> result) {

@@ -6,9 +6,12 @@ import com.dropchop.recyclone.base.api.model.utils.Iso8601;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import java.time.ZonedDateTime;
+
 import static com.dropchop.recyclone.base.api.model.query.Condition.*;
 import static com.dropchop.recyclone.base.api.model.query.ConditionOperator.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 /**
@@ -57,6 +60,20 @@ public class ConditionSerializationTest {
     String jsonOutput2 = mapper.writeValueAsString(x);
     // compare
     assertEquals(jsonOutput1, jsonOutput2);
+  }
+
+  @Test
+  void roundTripsDateConditionWithMinuteOffset() throws Exception {
+    String timestamp = "2026-11-02T00:00:00.000+05:30";
+    Condition condition = and(field("published", gte(ZonedDateTime.parse(timestamp))));
+    ObjectMapper mapper = new ObjectMapperFactory().createObjectMapper();
+
+    String json = mapper.writeValueAsString(condition);
+    String legacyJson = json.replace("+05:30", "+0530");
+
+    assertTrue(json.contains("\"" + timestamp + "\""), json);
+    assertEquals(json, mapper.writeValueAsString(mapper.readValue(json, And.class)));
+    assertEquals(json, mapper.writeValueAsString(mapper.readValue(legacyJson, And.class)));
   }
 
   @Test

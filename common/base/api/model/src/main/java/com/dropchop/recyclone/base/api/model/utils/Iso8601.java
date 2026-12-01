@@ -18,7 +18,12 @@ package com.dropchop.recyclone.base.api.model.utils;
  * limitations under the License.
  */
 
-import java.time.*;
+import java.time.DateTimeException;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -62,6 +67,7 @@ public interface Iso8601 {
 
   Pattern dateTimePattern = Pattern.compile("[0-9]{4}-[01][0-9]-[0-3][0-9](T[0-2][0-9]:[0-5][0-9](:[0-5][0-9](\\.[0-9]{1,3})*(.)*)*)*",
     Pattern.MULTILINE);
+  Pattern COMPACT_OFFSET = Pattern.compile("([+-][0-9]{2})([0-9]{2})\\z");
 
   static Matcher matchIso(String value) {
     return dateTimePattern.matcher(value);
@@ -89,7 +95,7 @@ public interface Iso8601 {
     String zoneStr = matcher.group(4);
     try {
       if (zoneStr != null) {
-        return ZonedDateTime.parse(completeStr);
+        return ZonedDateTime.parse(COMPACT_OFFSET.matcher(completeStr).replaceFirst("$1:$2"));
       } else if (msecStr != null) {
         return LocalDateTime.parse(completeStr).atZone(ZoneId.systemDefault());
       } else if (secsStr != null) {
