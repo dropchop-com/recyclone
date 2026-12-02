@@ -22,7 +22,9 @@ import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
 import io.quarkus.resteasy.reactive.spi.AdditionalResourceClassBuildItem;
+import io.quarkus.resteasy.reactive.server.spi.AnnotationsTransformerBuildItem;
 import io.quarkus.resteasy.reactive.spi.ContainerRequestFilterBuildItem;
+import io.quarkus.resteasy.reactive.spi.ContainerResponseFilterBuildItem;
 import io.quarkus.resteasy.reactive.spi.DynamicFeatureBuildItem;
 import io.quarkus.resteasy.reactive.spi.ExceptionMapperBuildItem;
 import io.quarkus.runtime.configuration.ConfigUtils;
@@ -43,7 +45,9 @@ import java.util.stream.Collectors;
 
 import static com.dropchop.recyclone.base.api.model.rest.Constants.Paths.INTERNAL_SEGMENT;
 import static com.dropchop.recyclone.base.api.model.rest.Constants.Paths.PUBLIC_SEGMENT;
+import static com.dropchop.recyclone.base.api.model.rest.MediaType.APPLICATION_JSON_DROPCHOP_RESULT;
 import static io.quarkus.deployment.annotations.ExecutionTime.STATIC_INIT;
+import static jakarta.ws.rs.Priorities.HEADER_DECORATOR;
 
 /**
  * @author Nikola Ivačič <nikola.ivacic@dropchop.com> on 14. 03. 24.
@@ -59,6 +63,12 @@ public class RestProcessor {
   private static final DotName PATH_ANNOTATION = DotName.createSimple(
       "jakarta.ws.rs.Path"
   );
+
+  private static final DotName PRODUCES_ANNOTATION = DotName.createSimple("jakarta.ws.rs.Produces");
+
+  private static final String DROPCHOP_RESULT_PRODUCES = APPLICATION_JSON_DROPCHOP_RESULT + ";qs=0.9";
+
+  private static final DotName RESULT = DotName.createSimple("com.dropchop.recyclone.base.api.model.rest.Result");
 
   private static final DotName GET_ANNOTATION = DotName.createSimple(
       "jakarta.ws.rs.GET"
@@ -699,13 +709,73 @@ public class RestProcessor {
     );
   }
 
+  private static void setProduces(
+      AnnotationTransformation.TransformationContext context,
+      String[] mediaTypes
+  ) {
+    context.remove(annotation -> PRODUCES_ANNOTATION.equals(annotation.name()));
+    context.add(AnnotationInstance.create(
+        PRODUCES_ANNOTATION,
+        context.declaration(),
+        List.of(AnnotationValue.createArrayValue("value", Arrays.stream(mediaTypes)
+            .map(mediaType -> AnnotationValue.createStringValue("", mediaType)).toList()))
+    ));
+  }
+
+  private static void applyProducesDefault(AnnotationTransformation.TransformationContext context, IndexView index) {
+    for (AnnotationInstance annotation : context.annotations()) {
+      if (PRODUCES_ANNOTATION.equals(annotation.name())) {
+        AnnotationValue value = annotation.value();
+        if (value == null) {
+          return;
+        }
+        String[] mediaTypes = value.asStringArray();
+        boolean changed = false;
+        for (int i = 0; i < mediaTypes.length; i++) {
+          if (APPLICATION_JSON_DROPCHOP_RESULT.equalsIgnoreCase(mediaTypes[i].trim())) {
+            mediaTypes[i] = DROPCHOP_RESULT_PRODUCES;
+            changed = true;
+          }
+        }
+        if (changed) {
+          setProduces(context, mediaTypes);
+        }
+        return;
+      }
+    }
+
+    if (context.declaration() instanceof MethodInfo method
+        && !method.declaringClass().hasDeclaredAnnotation(PRODUCES_ANNOTATION)
+        && JaxRsConstants.HTTP_METHODS.stream().anyMatch(method::hasDeclaredAnnotation)
+        && isOrSubtype(RESULT, index.getClassByName(method.returnType().name()), index)) {
+      setProduces(context, new String[]{DROPCHOP_RESULT_PRODUCES});
+    }
+  }
+
   @BuildStep
-  void addJaxRsFilterFeatures(BuildProducer<ContainerRequestFilterBuildItem> requestFilterBuildItemBuildProducer) {
-    requestFilterBuildItemBuildProducer.produce(
+  AnnotationsTransformerBuildItem responseMediaTypes(CombinedIndexBuildItem combinedIndex) {
+    return new AnnotationsTransformerBuildItem(AnnotationTransformation.builder()
+        .whenDeclaration(declaration -> declaration.kind() == AnnotationTarget.Kind.CLASS
+            || declaration.kind() == AnnotationTarget.Kind.METHOD)
+        .transform(context -> applyProducesDefault(context, combinedIndex.getIndex())));
+  }
+
+  @BuildStep
+  void addJaxRsFilterFeatures(
+      BuildProducer<ContainerRequestFilterBuildItem> requestFilters,
+      BuildProducer<ContainerResponseFilterBuildItem> responseFilters
+  ) {
+    requestFilters.produce(
         new ContainerRequestFilterBuildItem.Builder(
             ContentTypeFilter.class.getName()
         ).setRegisterAsBean(true)
             .setPreMatching(true)
+            .build()
+    );
+    responseFilters.produce(
+        new ContainerResponseFilterBuildItem.Builder(ContentTypeFilter.class.getName())
+            .setRegisterAsBean(true)
+            .setPriority(HEADER_DECORATOR)
             .build()
     );
   }

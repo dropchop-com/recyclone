@@ -17,7 +17,7 @@ import jakarta.ws.rs.core.EntityTag;
 
 import java.util.List;
 
-import static com.dropchop.recyclone.base.api.jaxrs.concurrency.OptimisticConcurrency.requireExpectedRevision;
+import static com.dropchop.recyclone.quarkus.runtime.rest.jaxrs.OptimisticConcurrency.requireExpectedRevision;
 import static com.dropchop.recyclone.base.api.model.marker.Constants.Implementation.RECYCLONE_ES_DEFAULT;
 
 /**

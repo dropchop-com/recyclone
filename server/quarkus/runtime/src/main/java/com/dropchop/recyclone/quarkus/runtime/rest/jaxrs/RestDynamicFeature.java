@@ -1,6 +1,5 @@
 package com.dropchop.recyclone.quarkus.runtime.rest.jaxrs;
 
-import com.dropchop.recyclone.base.api.jaxrs.concurrency.EntityTagResponseFilter;
 import com.dropchop.recyclone.quarkus.runtime.invoke.ExecContextBinder;
 import com.dropchop.recyclone.quarkus.runtime.rest.RestClass;
 import com.dropchop.recyclone.quarkus.runtime.rest.RestMapping;
