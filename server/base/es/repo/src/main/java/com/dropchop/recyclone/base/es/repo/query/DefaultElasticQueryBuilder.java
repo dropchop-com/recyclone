@@ -270,6 +270,10 @@ public class DefaultElasticQueryBuilder implements ElasticQueryBuilder {
       node = new com.dropchop.recyclone.base.es.model.query.agg.Terms(
           parent, terms.getField(), terms.getSize(), terms.getShardSize(), terms.getFilter()
       );
+    } else if (aggregation instanceof MultiTerms multiTerms) {
+      node = new com.dropchop.recyclone.base.es.model.query.agg.MultiTerms(
+          parent, multiTerms.getFields(), multiTerms.getSize(), multiTerms.getShardSize()
+      );
     } else if (aggregation instanceof DateHistogram dh) {
       node = new com.dropchop.recyclone.base.es.model.query.agg.DateHistogram(
           parent, dh.getField(), dh.getCalendarInterval(), dh.getTimeZone()

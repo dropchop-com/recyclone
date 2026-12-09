@@ -131,6 +131,39 @@ public class AggregationDeserializer extends JsonDeserializer<AggregationList> {
           this.addFilterNodes(filterNode, terms);
         }
         return terms;
+      } else if (cClass.equals(MultiTerms.class)) {
+        JsonNode fieldsNode = entry.getValue().get("fields");
+        JsonNode sizeNode = entry.getValue().get("size");
+        JsonNode shardSizeNode = entry.getValue().get("shardSize");
+
+        if (fieldsNode == null || !fieldsNode.isArray() || fieldsNode.size() < 2) {
+          throw new IllegalArgumentException("MultiTerms requires at least two field names");
+        }
+
+        List<String> fields = new ArrayList<>();
+        for (JsonNode fieldNode : fieldsNode) {
+          fields.add(fieldNode.asText());
+        }
+
+        MultiTerms multiTerms = new MultiTerms();
+        multiTerms.setName(name);
+        multiTerms.setFields(fields);
+
+        Integer size = null;
+        if (sizeNode != null && !sizeNode.isNull()) {
+          size = sizeNode.asInt();
+        }
+        multiTerms.setSize(size);
+
+        Integer shardSize = null;
+        if (shardSizeNode != null && !shardSizeNode.isNull()) {
+          shardSize = shardSizeNode.asInt();
+        }
+        multiTerms.setShardSize(shardSize);
+        if (!subAggregations.isEmpty()) {
+          multiTerms.setAggs(subAggregations);
+        }
+        return multiTerms;
       }
 
       if (subAggregations.isEmpty()) {

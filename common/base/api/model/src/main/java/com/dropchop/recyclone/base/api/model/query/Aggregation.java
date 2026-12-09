@@ -30,17 +30,18 @@ import java.util.stream.Stream;
 public interface Aggregation {
 
   static Map<String, Class<? extends Aggregation>> supported() {
-    return Map.of(
-      "sum", Sum.class,
-      "min", Min.class,
-      "max", Max.class,
-      "count", Count.class,
-      "avg", Avg.class,
-      "terms", Terms.class,
-      "cardinality", Cardinality.class,
-      "dateHistogram", DateHistogram.class,
-      "stats", Stats.class,
-      "topHits", TopHits.class
+    return Map.ofEntries(
+      Map.entry("sum", Sum.class),
+      Map.entry("min", Min.class),
+      Map.entry("max", Max.class),
+      Map.entry("count", Count.class),
+      Map.entry("avg", Avg.class),
+      Map.entry("terms", Terms.class),
+      Map.entry("multiTerms", MultiTerms.class),
+      Map.entry("cardinality", Cardinality.class),
+      Map.entry("dateHistogram", DateHistogram.class),
+      Map.entry("stats", Stats.class),
+      Map.entry("topHits", TopHits.class)
     );
   }
 
@@ -109,6 +110,19 @@ public interface Aggregation {
 
   static Terms terms(String name, String field, Integer size, Aggregation... subAggregations) {
     return new Terms(name, field, size, subAggregations);
+  }
+
+  static MultiTerms multiTerms(String name, List<String> fields, Aggregation... subAggregations) {
+    return new MultiTerms(name, fields, subAggregations);
+  }
+
+  static MultiTerms multiTerms(String name, List<String> fields, Integer size, Aggregation... subAggregations) {
+    return new MultiTerms(name, fields, size, subAggregations);
+  }
+
+  static MultiTerms multiTerms(String name, List<String> fields, Integer size, Integer shardSize,
+                               Aggregation... subAggregations) {
+    return new MultiTerms(name, fields, size, shardSize, subAggregations);
   }
 
   String getName();
@@ -291,6 +305,28 @@ public interface Aggregation {
       Stream<Wrapper> aggsStream = Arrays.stream(aggs).map(Wrapper::new);
       return new Terms(
           name, field, size, filter, aggsStream.collect(Collectors.toCollection(AggregationList::new))
+      );
+    }
+
+    public static MultiTerms multiTerms(String name, List<String> fields, Aggregation... aggs) {
+      Stream<Wrapper> aggsStream = Arrays.stream(aggs).map(Wrapper::new);
+      return new MultiTerms(
+          name, fields, aggsStream.collect(Collectors.toCollection(AggregationList::new))
+      );
+    }
+
+    public static MultiTerms multiTerms(String name, List<String> fields, Integer size, Aggregation... aggs) {
+      Stream<Wrapper> aggsStream = Arrays.stream(aggs).map(Wrapper::new);
+      return new MultiTerms(
+          name, fields, size, aggsStream.collect(Collectors.toCollection(AggregationList::new))
+      );
+    }
+
+    public static MultiTerms multiTerms(String name, List<String> fields, Integer size, Integer shardSize,
+                                       Aggregation... aggs) {
+      Stream<Wrapper> aggsStream = Arrays.stream(aggs).map(Wrapper::new);
+      return new MultiTerms(
+          name, fields, size, shardSize, aggsStream.collect(Collectors.toCollection(AggregationList::new))
       );
     }
   }
