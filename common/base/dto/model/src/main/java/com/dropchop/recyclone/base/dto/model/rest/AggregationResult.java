@@ -33,31 +33,13 @@ public class AggregationResult {
   @NoArgsConstructor(force = true)
   @JsonInclude(NON_NULL)
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public static class Container {
-
-    @JsonProperty("key")
-    private String key;
+  public abstract static class BaseContainer {
 
     @JsonProperty("key_as_string")
     private String keyAsString;
 
     @JsonProperty("doc_count")
     private Long docCount;
-
-    @JsonProperty("id")
-    private String id;
-
-    @JsonProperty("type")
-    private String type;
-
-    @JsonProperty("name")
-    private String name;
-
-    @JsonProperty("title")
-    private String title;
-
-    @JsonProperty("lang")
-    private String lang;
 
     @JsonProperty("results")
     private Map<String, AggregationResult> results = new LinkedHashMap<>();
@@ -75,13 +57,82 @@ public class AggregationResult {
     }
   }
 
+  @Getter
+  @Setter
+  @NoArgsConstructor(force = true)
+  @JsonInclude(NON_NULL)
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public static class Container extends BaseContainer {
+
+    @JsonProperty("key")
+    private String key;
+
+    @JsonProperty("id")
+    private String id;
+
+    @JsonProperty("type")
+    private String type;
+
+    @JsonProperty("name")
+    private String name;
+
+    @JsonProperty("title")
+    private String title;
+
+    @JsonProperty("lang")
+    private String lang;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor(force = true)
+  @JsonInclude(NON_NULL)
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public static class Component {
+
+    @JsonProperty("id")
+    private String id;
+
+    @JsonProperty("type")
+    private String type;
+
+    @JsonProperty("name")
+    private String name;
+
+    @JsonProperty("title")
+    private String title;
+
+    @JsonProperty("lang")
+    private String lang;
+  }
+
+  @Getter
+  @Setter
+  @NoArgsConstructor(force = true)
+  @JsonInclude(NON_NULL)
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public static class CompoundContainer extends BaseContainer {
+
+    /**
+     * Original Elasticsearch key values, in field order.
+     */
+    @JsonProperty("key")
+    private List<String> key;
+
+    /**
+     * Translated descriptors in key order.
+     */
+    @JsonProperty("components")
+    private List<Component> components;
+  }
+
   @JsonProperty("meta")
   @JsonInclude(NON_EMPTY)
   Map<String, Object> meta = new LinkedHashMap<>();
 
   @JsonProperty("buckets")
   @JsonSetter(contentNulls = Nulls.SKIP)
-  private List<Container> containers;
+  private List<BaseContainer> containers;
 
   @JsonProperty("doc_count_error_upper_bound")
   private Long docCountErrorUpperBound;

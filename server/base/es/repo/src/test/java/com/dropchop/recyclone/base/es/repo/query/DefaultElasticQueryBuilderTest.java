@@ -2,6 +2,7 @@ package com.dropchop.recyclone.base.es.repo.query;
 
 import com.dropchop.recyclone.base.api.model.invoke.ErrorCode;
 import com.dropchop.recyclone.base.api.model.invoke.ServiceException;
+import com.dropchop.recyclone.base.api.model.query.aggregation.AggregationList;
 import com.dropchop.recyclone.base.api.model.query.aggregation.Sort;
 import com.dropchop.recyclone.base.api.model.utils.Iso8601;
 import com.dropchop.recyclone.base.dto.model.invoke.QueryParams;
@@ -1101,6 +1102,114 @@ class DefaultElasticQueryBuilderTest {
 
     String json = ob.writeValueAsString(correct);
     JSONAssert.assertEquals(correctJson, json, true);
+  }
+
+  @Test
+  public void testMultiTermsAggregation() throws JsonProcessingException, JSONException {
+    AggregationList a = aggs(
+        terms(
+            "publishers", "media.publisher.descriptor", 10,
+            multiTerms(
+                "media_authors", List.of("media.descriptor", "authors.descriptor"), 30, 3000,
+                sum("total_value", "advertValue")
+            )
+        )
+    );
+    ObjectMapperFactory factory = new ObjectMapperFactory();
+    ObjectMapper ob = factory.createObjectMapper();
+    String requestJson = ob.writeValueAsString(a);
+    AggregationList aggregations = ob.readValue(requestJson, AggregationList.class);
+    QueryParams params = QueryParams.builder().aggregate(aggregations).build();
+
+    String expectedJson = """
+        {
+          "query": {"match_all": {}},
+          "from": 0,
+          "size": 100,
+          "aggs": {
+            "publishers": {
+              "terms": {"field": "media.publisher.descriptor", "size": 10},
+              "aggs": {
+                "media_authors": {
+                  "multi_terms": {
+                    "terms": [
+                      {"field": "media.descriptor"},
+                      {"field": "authors.descriptor"}
+                    ],
+                    "size": 30,
+                    "shard_size": 3000
+                  },
+                  "aggs": {
+                    "total_value": {"sum": {"field": "advertValue"}}
+                  }
+                }
+              }
+            }
+          }
+        }
+        """;
+
+    DefaultElasticQueryBuilder es = new DefaultElasticQueryBuilder();
+    IQueryObject result = es.build(params);
+
+    String json = ob.writeValueAsString(result);
+    JSONAssert.assertEquals(expectedJson, json, true);
+  }
+
+  @Test
+  public void testMultiTermsWithoutOptionalParameters() throws JsonProcessingException, JSONException {
+    List<String> fields = List.of("media.descriptor", "authors.descriptor");
+    QueryParams params = QueryParams.builder().aggregate(
+        aggs(
+            multiTerms("without_sizes", fields),
+            multiTerms("size_only", fields, 30),
+            multiTerms("shard_size_only", fields, null, 3000)
+        )
+    ).build();
+
+    String expectedJson = """
+        {
+          "query": {"match_all": {}},
+          "from": 0,
+          "size": 100,
+          "aggs": {
+            "without_sizes": {
+              "multi_terms": {
+                "terms": [
+                  {"field": "media.descriptor"},
+                  {"field": "authors.descriptor"}
+                ]
+              }
+            },
+            "size_only": {
+              "multi_terms": {
+                "terms": [
+                  {"field": "media.descriptor"},
+                  {"field": "authors.descriptor"}
+                ],
+                "size": 30
+              }
+            },
+            "shard_size_only": {
+              "multi_terms": {
+                "terms": [
+                  {"field": "media.descriptor"},
+                  {"field": "authors.descriptor"}
+                ],
+                "shard_size": 3000
+              }
+            }
+          }
+        }
+        """;
+
+    DefaultElasticQueryBuilder es = new DefaultElasticQueryBuilder();
+    ObjectMapperFactory factory = new ObjectMapperFactory();
+    ObjectMapper ob = factory.createObjectMapper();
+    IQueryObject result = es.build(params);
+
+    String json = ob.writeValueAsString(result);
+    JSONAssert.assertEquals(expectedJson, json, true);
   }
 
 }

@@ -175,7 +175,9 @@ public class QueryResponseParser {
           if (aggName == null || aggValue == null) {
             continue;
           }
-          aggValue.getContainers().removeIf(Objects::isNull);
+          if (aggValue.getContainers() != null) {
+            aggValue.getContainers().removeIf(Objects::isNull);
+          }
           for (AggregationResultConsumer listener : aggListeners) {
             listener.accept(aggName, aggValue);
           }
