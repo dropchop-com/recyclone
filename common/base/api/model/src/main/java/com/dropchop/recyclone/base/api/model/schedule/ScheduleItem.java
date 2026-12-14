@@ -2,10 +2,7 @@ package com.dropchop.recyclone.base.api.model.schedule;
 
 import com.dropchop.recyclone.base.api.model.base.Model;
 import com.dropchop.recyclone.base.api.model.localization.TitleDescriptionTranslation;
-import com.dropchop.recyclone.base.api.model.marker.HasAttributes;
-import com.dropchop.recyclone.base.api.model.marker.HasTags;
-import com.dropchop.recyclone.base.api.model.marker.HasTitleDescriptionTranslation;
-import com.dropchop.recyclone.base.api.model.marker.HasUuidV1;
+import com.dropchop.recyclone.base.api.model.marker.*;
 import com.dropchop.recyclone.base.api.model.marker.state.HasCreated;
 import com.dropchop.recyclone.base.api.model.marker.state.HasDeactivated;
 import com.dropchop.recyclone.base.api.model.marker.state.HasModified;
@@ -22,9 +19,8 @@ public interface ScheduleItem<
   T extends Tag<T, TDT>,
   I extends ScheduleItem<T, I, ID, TDT>,
   ID extends ScheduleData<T, I, ID, TDT>,
-  TDT extends TitleDescriptionTranslation
-> extends Model, HasUuidV1, HasAttributes, HasCreated, HasModified, HasDeactivated, HasTags<T, TDT>,
-  HasTitleDescriptionTranslation<TDT> {
+  TDT extends TitleDescriptionTranslation> extends Model, HasUuidV1, HasAttributes, HasCreated, HasModified,
+    HasDeactivated, HasTags<T, TDT>, HasTitleDescriptionTranslation<TDT>, HasTranslationInlinedTitleDescription {
 
   /**
    * Unique sequence identifier for items belonging to same creation sequence

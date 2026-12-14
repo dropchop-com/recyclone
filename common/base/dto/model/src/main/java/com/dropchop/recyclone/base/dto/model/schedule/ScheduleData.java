@@ -26,8 +26,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY;
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class ScheduleData extends DtoId
   implements com.dropchop.recyclone.base.api.model.schedule.ScheduleData<
-    Tag, ScheduleItem, ScheduleData, TitleDescriptionTranslation
-  > {
+    Tag, ScheduleItem, ScheduleData, TitleDescriptionTranslation> {
 
   private String dataType;
   private String dataId;

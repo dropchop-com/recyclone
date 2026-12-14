@@ -35,14 +35,21 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 )
 public class ScheduleItem extends DtoId
   implements com.dropchop.recyclone.base.api.model.schedule.ScheduleItem<
-    Tag, ScheduleItem, ScheduleData, TitleDescriptionTranslation
-  > {
+    Tag, ScheduleItem, ScheduleData, TitleDescriptionTranslation> {
 
   private final String type = this.getClass().getSimpleName();
 
   private String sequenceId;
+
   private ZonedDateTime start;
+
   private ZonedDateTime end;
+
+  private String title;
+
+  private String description;
+
+  private String lang;
 
   @Singular
   @JsonInclude(NON_EMPTY)

@@ -18,9 +18,8 @@ public interface ScheduleData<
   T extends Tag<T, TDT>,
   I extends ScheduleItem<T, I, ID, TDT>,
   ID extends ScheduleData<T, I, ID, TDT>,
-  TDT extends TitleDescriptionTranslation
->
-  extends Model, HasUuid, HasCreated, HasModified, HasDeactivated, HasAttributes, HasTags<T, TDT> {
+  TDT extends TitleDescriptionTranslation> extends Model, HasUuid, HasCreated, HasModified, HasDeactivated,
+    HasAttributes, HasTags<T, TDT> {
 
   String getDataType();
 

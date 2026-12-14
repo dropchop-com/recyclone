@@ -11,8 +11,7 @@ public interface ScheduleTemplate<
   T extends Tag<T, TDT>,
   I extends ScheduleItem<T, I, ID, TDT>,
   ID extends ScheduleData<T, I, ID, TDT>,
-  TDT extends TitleDescriptionTranslation
-> extends ScheduleItem<T, I, ID, TDT> {
+  TDT extends TitleDescriptionTranslation> extends ScheduleItem<T, I, ID, TDT> {
 
   /**
    * For recurring events, the standard is icalendar’s RRULE, defined in RFC 5545.

@@ -27,8 +27,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 )
 public class ScheduleInstance extends ScheduleItem
   implements com.dropchop.recyclone.base.api.model.schedule.ScheduleInstance<
-    Tag, ScheduleItem, ScheduleTemplate, ScheduleData, TitleDescriptionTranslation
-  > {
+    Tag, ScheduleItem, ScheduleTemplate, ScheduleData, TitleDescriptionTranslation> {
 
   private ScheduleTemplate template;
 }
