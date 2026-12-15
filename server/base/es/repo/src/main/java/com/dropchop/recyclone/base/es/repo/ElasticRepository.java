@@ -183,16 +183,18 @@ public abstract class ElasticRepository<E extends EsEntity, ID> implements
     return response;
   }
 
-  @Override
-  public <S extends E> List<S> save(Collection<S> entities) {
+  protected <S extends E> List<S> bulkSave(Collection<S> entities, BulkRequestBuilder.MethodType method) {
     ObjectMapper mapper = getObjectMapper();
-    BulkRequestBuilder bulkRequestBuilder = new BulkRequestBuilder(
-        BulkRequestBuilder.MethodType.INDEX, mapper, getElasticIndexConfig()
-    );
+    BulkRequestBuilder bulkRequestBuilder = new BulkRequestBuilder(method, mapper, getElasticIndexConfig());
 
     Response response = invokeBulkRequest(bulkRequestBuilder, entities, Constants.ModifyPolicy.WAIT_FOR);
     BulkResponseParser responseParser = new BulkResponseParser(mapper);
     return responseParser.parseResponse(entities, response);
+  }
+
+  @Override
+  public <S extends E> List<S> save(Collection<S> entities) {
+    return bulkSave(entities, BulkRequestBuilder.MethodType.INDEX);
   }
 
   @Override

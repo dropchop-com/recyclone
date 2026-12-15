@@ -1,0 +1,41 @@
+package com.dropchop.recyclone.base.es.repo.schedule;
+
+import com.dropchop.recyclone.base.api.mapper.MappingContext;
+import com.dropchop.recyclone.base.api.mapper.SetEntityUuid;
+import com.dropchop.recyclone.base.api.model.invoke.CommonExecContext;
+import com.dropchop.recyclone.base.api.model.schedule.ScheduleData;
+import com.dropchop.recyclone.base.api.model.schedule.ScheduleItem;
+import com.dropchop.recyclone.base.api.repo.FilteringMapperProvider;
+import com.dropchop.recyclone.base.dto.model.schedule.ScheduleTemplate;
+import com.dropchop.recyclone.base.es.mapper.schedule.ScheduleTemplateToDtoMapper;
+import com.dropchop.recyclone.base.es.mapper.schedule.ScheduleTemplateToEsMapper;
+import com.dropchop.recyclone.base.es.model.schedule.EsScheduleTemplate;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import lombok.Getter;
+
+import java.util.UUID;
+
+/**
+ * @author Armando Ota <armando.ota@dropchop.com> on 15. 12. 2026
+ * @author Nikola Ivačič <nikola.ivacic@dropchop.com> on 15. 12. 2026
+ */
+@Getter
+@ApplicationScoped
+public class EsScheduleTemplateMapperProvider extends FilteringMapperProvider<ScheduleTemplate, EsScheduleTemplate, UUID> {
+
+  @Inject
+  EsScheduleTemplateRepository repository;
+
+  @Inject
+  ScheduleTemplateToDtoMapper toDtoMapper;
+
+  @Inject
+  ScheduleTemplateToEsMapper toEntityMapper;
+
+  @Override
+  public MappingContext getMappingContextForModify(CommonExecContext<?, ?> sourceContext) {
+    return super.getMappingContextForModify(sourceContext, ScheduleItem.class)
+        .afterMapping(new SetEntityUuid(ScheduleItem.class, ScheduleData.class));
+  }
+}

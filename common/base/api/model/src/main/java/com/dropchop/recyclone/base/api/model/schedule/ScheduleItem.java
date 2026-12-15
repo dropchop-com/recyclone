@@ -2,7 +2,11 @@ package com.dropchop.recyclone.base.api.model.schedule;
 
 import com.dropchop.recyclone.base.api.model.base.Model;
 import com.dropchop.recyclone.base.api.model.localization.TitleDescriptionTranslation;
-import com.dropchop.recyclone.base.api.model.marker.*;
+import com.dropchop.recyclone.base.api.model.marker.HasAttributes;
+import com.dropchop.recyclone.base.api.model.marker.HasTags;
+import com.dropchop.recyclone.base.api.model.marker.HasTitleDescriptionTranslation;
+import com.dropchop.recyclone.base.api.model.marker.HasTranslationInlinedTitleDescription;
+import com.dropchop.recyclone.base.api.model.marker.HasUuidV1;
 import com.dropchop.recyclone.base.api.model.marker.state.HasCreated;
 import com.dropchop.recyclone.base.api.model.marker.state.HasDeactivated;
 import com.dropchop.recyclone.base.api.model.marker.state.HasModified;
@@ -23,35 +27,35 @@ public interface ScheduleItem<
     HasDeactivated, HasTags<T, TDT>, HasTitleDescriptionTranslation<TDT>, HasTranslationInlinedTitleDescription {
 
   /**
-   * Unique sequence identifier for items belonging to same creation sequence
+   * Identifier shared by entries created in the same sequence
    */
   String getSequenceId();
 
   void setSequenceId(String sequence);
 
   /**
-   * Start of schedule item
+   * Start of schedule entry
    */
   ZonedDateTime getStart();
 
   void setStart(ZonedDateTime start);
 
   /**
-   * End of schedule item
+   * End of schedule entry
    */
   ZonedDateTime getEnd();
 
   void setEnd(ZonedDateTime end);
 
   /**
-   * Searchable item entity data
+   * Searchable data attached to the entry
    */
   List<ID> getData();
 
   void setData(List<ID> data);
 
   /**
-   * Subitems
+   * Nested schedule entries
    */
   List<I> getItems();
 

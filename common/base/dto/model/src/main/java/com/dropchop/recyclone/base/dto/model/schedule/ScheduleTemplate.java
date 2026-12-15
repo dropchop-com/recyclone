@@ -22,6 +22,7 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 @JsonInclude(NON_NULL)
 @JsonTypeInfo(
   use = JsonTypeInfo.Id.NAME,
+  defaultImpl = ScheduleTemplate.class,
   include = JsonTypeInfo.As.EXISTING_PROPERTY,
   property = "type"
 )

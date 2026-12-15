@@ -15,6 +15,7 @@ import java.util.Collection;
 import java.util.Set;
 
 import static com.dropchop.recyclone.base.api.model.base.Model.identifier;
+import static com.dropchop.recyclone.base.es.repo.BulkRequestBuilder.MethodType.CREATE;
 import static com.dropchop.recyclone.base.es.repo.BulkRequestBuilder.MethodType.INDEX;
 import static com.dropchop.recyclone.base.es.repo.BulkRequestBuilder.MethodType.UPDATE;
 
@@ -30,7 +31,7 @@ public class BulkRequestBuilder {
   public static final String HTTP_POST = "POST";
 
   public enum MethodType {
-    INDEX, UPDATE, DELETE, DELETE_BY_ID
+    INDEX, UPDATE, DELETE, DELETE_BY_ID, CREATE
   }
 
   private final MethodType methodType;
@@ -70,10 +71,10 @@ public class BulkRequestBuilder {
             );
           }
         } else {
-          if (INDEX.equals(methodType) || UPDATE.equals(methodType)) {
+          if (CREATE.equals(methodType) || INDEX.equals(methodType) || UPDATE.equals(methodType)) {
             throw new ServiceException(
                 ErrorCode.internal_error,
-                "Bulk index or update makes no sense if you passed IDs as parameters!"
+                "Bulk writes require entities."
             );
           }
           id = String.valueOf(obj);
@@ -94,7 +95,7 @@ public class BulkRequestBuilder {
             .append(id)
             .append("\" } }\n");
 
-        if (value != null && (INDEX.equals(methodType) || UPDATE.equals(methodType))) {
+        if (value != null && (CREATE.equals(methodType) || INDEX.equals(methodType) || UPDATE.equals(methodType))) {
           bulkRequestBody
               .append(value)
               .append("\n");

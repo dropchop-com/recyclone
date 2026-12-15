@@ -2,11 +2,12 @@
 
 ## Maven reactor
 
-- Recyclone is a Java 21 Maven reactor under `com.dropchop.recyclone`. The root aggregates `common` and `server`. Both have `base` and `events` branches, and `server` also contains the Quarkus extension. Intermediate POMs group modules and share configuration. Java sources belong in the leaf JAR modules.
+- Recyclone is a Java 21 Maven reactor under `com.dropchop.recyclone`. The root aggregates `common` and `server`. Both have `base`, `events`, and `schedule` branches, and `server` also contains the Quarkus extension. Intermediate POMs group modules and share configuration. Java sources belong in the leaf JAR modules.
 - Follow the neighboring POMs when adding a module. Register it with its immediate parent, and use the root `dependencyManagement` for shared dependency versions. The common and server aggregators use artifact IDs such as `recyclone-common-base-api` and `recyclone-server-base-api`. Leaf libraries use IDs such as `recyclone-base-api-model`, `recyclone-base-jpa-repo`, and `recyclone-events-es-service`. Use a readable `<name>` in the existing form, such as `Recyclone - Common - Base - API - Model`.
 - The public JAX-RS leaves use `recyclone-base-api-jaxrs` for contracts and `recyclone-base-jaxrs` for implementations. Their internal counterparts end in `-internal`. The Quarkus leaves use `recyclone-quarkus-extension`, `recyclone-quarkus-extension-deployment`, and `recyclone-quarkus-extension-integration-test` for runtime, deployment, and integration tests respectively.
 - Keep shared dependencies directed from JAX-RS contracts to DTOs to model interfaces. Put backend adapters in server modules. The existing repo API depends on the Elasticsearch model, and the service API houses `ElasticCrudServiceImpl` and depends on the Elasticsearch repository. Keep new Elasticsearch-specific dependencies with the existing backend-specific code.
 - For artifacts contributing CDI beans, models, or resource contracts, check how the consuming Quarkus application indexes them. See `RecycloneProcessor` for extension-provided indexing and the integration application's `quarkus.index-dependency` configuration for application-level indexing. When moving a type or changing an artifact ID, also check string-based class references, index declarations, extension metadata, and downstream imports and coordinates.
+- For a feature with its own modules, follow `events` and `schedule`. Keep shared model interfaces and DTOs in `common/base/{api,dto}/model`. Place feature REST contracts under `common/<feature>/api/jaxrs` and backend implementations under `server/<feature>`. Reuse the base mapper and repository APIs before adding a feature API module for either layer.
 
 ## Java package naming
 
@@ -28,6 +29,9 @@ Use the owning module's established package root and put the feature after the l
 | `common/events/api/jaxrs/internal`, `server/events/jaxrs/internal` | `events.api.jaxrs.internal`, `events.jaxrs.internal` respectively |
 | `server/events/api/service`, `server/events/es/service` | `events.api.service`, `events.es.service` respectively |
 | `server/events/es/{model,mapper,repo}` | `base.es.<layer>.events` |
+| `common/schedule/api/jaxrs/internal`, `server/schedule/jaxrs/internal` | `schedule.api.jaxrs.internal`, `schedule.jaxrs.internal` respectively |
+| `server/schedule/{api,jpa,es}/service` | `schedule.{api,jpa,es}.service` |
+| `server/schedule/{jpa,es}/{model,mapper,repo}` | `base.{jpa,es}.<layer>.schedule` |
 | `server/quarkus/{runtime,deployment,integration-tests}` | `quarkus.runtime`, `quarkus.deployment`, `quarkus.it` respectively |
 
 - Keep each exact Java package in one JAR and match its directory under `src/main/java` or `src/test/java`. Package roots can have subpackages owned by another artifact, as with `base.es.repo.events`. Shared event DTOs live in `base.dto.model.event`. Shiro integration in the Quarkus runtime owns `com.dropchop.shiro`.
@@ -37,6 +41,7 @@ Use the owning module's established package root and put the feature after the l
 
 - Run `mvn -pl <module> -am test` for focused checks. For REST or extension changes, run `mvn -pl server/quarkus/integration-tests -am verify`. Use `mvn clean install` from the root to build, test, and install the full reactor. Have Docker available for tests that use containers.
 - Keep tests with the module they cover under `src/test`. Use `mvn compile quarkus:dev` from `server/quarkus/integration-tests` after installing the reactor to exercise the example app locally.
+- For features with both JPA and Elasticsearch implementations, run the same REST assertions against each backend. See `ScheduleResourceTest` and `ElasticScheduleResourceTest`. Cover generated and preserved child IDs, timestamp changes, omitted versus empty collections, and partial updates that conflict with stored values. Read back the entity after a rejected write to verify that storage is unchanged.
 - Use `git mv` when relocating tracked files. Keep unrelated code and formatting outside the change.
 
 ## Java style
@@ -82,10 +87,19 @@ Use the owning module's established package root and put the feature after the l
 
 ## Service layer
 
-- Define service interfaces in `server/base/api/service`. Use `ReadService` or `CrudService` when the contract fits. Keep HTTP parsing and representation choices in REST. Return DTO results from the service and keep entities and query implementation details behind its boundary.
+- Define shared service contracts in `server/base/api/service` and feature-specific contracts in the owning feature’s `server/<feature>/api/service` module when present. Use `ReadService` or `CrudService` when the contract fits. Keep HTTP parsing and representation choices in REST. Return DTO results from the service and keep entities and query implementation details behind its boundary.
 - Inject the request's typed Params where an entry point sets criteria, and inject `CommonExecContext<YourDto, ?>` in request-scoped CRUD services. `getExecutionContext().getParams()` gives the service the decorated parameters, including registered body fields. This is how a resource can set the code for `getByCode` and then call `search()` without passing the same Params again. Use the context container when the caller needs to resolve the current context dynamically.
 - Reuse `CrudServiceImpl` for transactional CRUD or `ElasticCrudServiceImpl` where Elasticsearch search and aggregations are needed. Wire the repository, `FilteringMapperProvider`, and execution context through CDI. Use `@RecycloneType` when multiple implementations of a service are available.
 - Use `FilteringMapperProvider` to create the read or modify `MappingContext` from the execution context. For reads, build the repository context, find entities, and map to a DTO `Result`. For writes, enforce permissions and business rules, map DTOs to entities, persist through the repository, and map the affected entities back to DTOs. Preserve instance-level permission checks when overriding CRUD behavior. Review access separately for ID-based and query-based bulk operations.
+- Validate rules that depend on the resulting entity after mapping and before the first write. A partial update may supply only one side of an interval. Check it against the retained value, validate owned children recursively, and validate the full batch before saving. See `ScheduleValidation.validateIntervals` and the JPA and Elasticsearch schedule services. Check custom create paths as well as the default `save` path.
+
+## Entity mapping and listeners
+
+- Extend `ToEntityMapper` for DTO-to-entity mapping. Register reusable write behavior through `FilteringMapperProvider.getMappingContextForModify` and `AfterToEntityListener`. Build on the superclass context to preserve entity loading for updates and deletes. Keep feature business rules in services and storage-specific mapping in backend mappers.
+- `SetEntityModification` fills missing modification timestamps on create and refreshes them on update. It defaults to the repository root type. Pass a shared model interface to the provider’s two-argument overload when owned children also need timestamps. Deactivation remains scoped to the root type.
+- Register `SetEntityUuid` explicitly for types that own their identity. On create and update it fills missing IDs with time-based UUIDs for `HasUuidV1` and random UUIDs for other `HasUuid` types. Exclude references that must supply an existing ID. `TimebasedUuidWeaver` can derive an ID from a creation timestamp, but a nested payload may omit both values.
+- Pass `@Context MappingContext` through nested MapStruct methods. Inspect generated implementations under `target/generated-sources/annotations` when changing callbacks. Check both new entities and `@MappingTarget` updates. Multiple mappers can invoke the same listener, so keep callbacks safe to repeat.
+- For owned JPA collections, preserve the managed collection and reconcile incoming children against IDs already owned by the parent. Respect the operation’s semantics for omitted and empty collections. See `ScheduleItemToJpaMapper` for an example that supports partial updates and orphan removal.
 
 ## Repository layer
 

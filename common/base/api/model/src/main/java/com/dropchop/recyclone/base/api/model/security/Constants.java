@@ -84,6 +84,11 @@ public interface Constants {
     interface Events {
       String EVENT = "events.event";
     }
+
+    interface Schedule {
+      String ENTRY = "schedule.entry";
+      String TEMPLATE = "schedule.template";
+    }
   }
 
   interface Actions {

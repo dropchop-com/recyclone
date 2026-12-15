@@ -50,6 +50,11 @@ public class BulkResponseParser {
 
       if(responseBody.has("errors")) {
         if(responseBody.get("errors").asBoolean()) {
+          for (JsonNode item : responseBody.get("items")) {
+            if (item.path("create").path("status").asInt() == 409) {
+              throw new ServiceException(ErrorCode.data_validation_error, "Document already exists");
+            }
+          }
           throw new ServiceException(
               ErrorCode.internal_error,
               "Bulk request failed with response: " + responseBody.get("items").toString()
@@ -59,8 +64,7 @@ public class BulkResponseParser {
 
       for (JsonNode item : responseBody.get("items")) {
         // Check the type of operation (index, delete, etc.)
-        JsonNode opResult = item.get("index") != null ? item.get("index") :
-            item.get("delete") != null ? item.get("delete") : item.get("update");
+        JsonNode opResult = item.isObject() && item.size() == 1 ? item.elements().next() : null;
         if (opResult != null) {
           String result = opResult.get("result").asText();
           boolean isSuccess = "created".equals(result) || "updated".equals(result) || "deleted".equals(result);

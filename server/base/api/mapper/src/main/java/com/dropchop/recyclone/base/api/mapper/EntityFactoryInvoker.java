@@ -37,6 +37,8 @@ public class EntityFactoryInvoker {
         }
       }
       return type.getDeclaredConstructor().newInstance();
+    } catch (ServiceException e) {
+      throw e;
     } catch (Exception e) {
       log.error("[{}] Unable to instantiate [{}]", ErrorCode.internal_error, type, e);
       throw new ServiceException(ErrorCode.internal_error,

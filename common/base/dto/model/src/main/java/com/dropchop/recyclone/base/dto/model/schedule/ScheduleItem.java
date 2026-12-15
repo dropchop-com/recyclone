@@ -5,6 +5,7 @@ import com.dropchop.recyclone.base.dto.model.base.DtoId;
 import com.dropchop.recyclone.base.dto.model.localization.TitleDescriptionTranslation;
 import com.dropchop.recyclone.base.dto.model.tagging.Tag;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -28,6 +29,11 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 @ToString(callSuper = true)
 @EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 @JsonInclude(NON_NULL)
+@JsonSubTypes({
+    @JsonSubTypes.Type(ScheduleItem.class),
+    @JsonSubTypes.Type(ScheduleEntry.class),
+    @JsonSubTypes.Type(ScheduleTemplate.class)
+})
 @JsonTypeInfo(
   use = JsonTypeInfo.Id.NAME,
   include = JsonTypeInfo.As.EXISTING_PROPERTY,

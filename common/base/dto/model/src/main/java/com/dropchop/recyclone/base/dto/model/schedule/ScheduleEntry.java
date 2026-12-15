@@ -22,11 +22,12 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 @JsonInclude(NON_NULL)
 @JsonTypeInfo(
   use = JsonTypeInfo.Id.NAME,
+  defaultImpl = ScheduleEntry.class,
   include = JsonTypeInfo.As.EXISTING_PROPERTY,
   property = "type"
 )
-public class ScheduleInstance extends ScheduleItem
-  implements com.dropchop.recyclone.base.api.model.schedule.ScheduleInstance<
+public class ScheduleEntry extends ScheduleItem
+  implements com.dropchop.recyclone.base.api.model.schedule.ScheduleEntry<
     Tag, ScheduleItem, ScheduleTemplate, ScheduleData, TitleDescriptionTranslation> {
 
   private ScheduleTemplate template;

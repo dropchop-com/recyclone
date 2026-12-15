@@ -7,7 +7,7 @@ import com.dropchop.recyclone.base.api.model.tagging.Tag;
  * @author Armando Ota <armando.ota@dropchop.com> on 02. 12. 2026
  * @author Nikola Ivačič <nikola.ivacic@dropchop.com> on 02. 12. 2026
  */
-public interface ScheduleInstance<
+public interface ScheduleEntry<
   T extends Tag<T, TDT>,
   I extends ScheduleItem<T, I, ID, TDT>,
   IT extends ScheduleTemplate<T, I, ID, TDT>,
@@ -15,7 +15,7 @@ public interface ScheduleInstance<
   TDT extends TitleDescriptionTranslation> extends ScheduleItem<T, I, ID, TDT> {
 
   /**
-   * Template item
+   * Template for this entry
    */
   IT getTemplate();
 
