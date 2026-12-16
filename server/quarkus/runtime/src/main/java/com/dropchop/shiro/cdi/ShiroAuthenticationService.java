@@ -27,13 +27,18 @@ public class ShiroAuthenticationService implements AuthenticationService {
   public static final String SHIRO_REQ_INTERNAL_THREAD_STATE = "shiro.req.internal.thread.state";
   public static final String SHIRO_REQ_INTERNAL_SERVICE = "shiro.req.internal.service";
 
-  @Inject
-  Subject subject;
+  private Subject subject;
+  private ClientAccessKeyService clientAccessKeyService;
 
+  // In dev mode a CDI decorator can put the generated bean in a different class loader.
   @Inject
-  @RecycloneType(RECYCLONE_DEFAULT)
-  @SuppressWarnings({"CdiInjectionPointsInspection", "RedundantSuppression"})
-  ClientAccessKeyService clientAccessKeyService;
+  @SuppressWarnings("unused")
+  public void injectAuthentication(
+      Subject subject,
+      @RecycloneType(RECYCLONE_DEFAULT) ClientAccessKeyService clientAccessKeyService) {
+    this.subject = subject;
+    this.clientAccessKeyService = clientAccessKeyService;
+  }
 
   public Subject getSubject() {
     return subject;

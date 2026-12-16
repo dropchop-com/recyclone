@@ -41,14 +41,15 @@ public class ShiroAuthorizationService extends ShiroAuthenticationService implem
 
   private static final Logger log = LoggerFactory.getLogger(ShiroAuthorizationService.class);
 
-  @Inject
-  Instance<ShiroFilter> allShiroFilters;
+  private Instance<ShiroFilter> allShiroFilters;
+  private ShiroEnabledFilters shiroEnabledFilters;
 
   @Inject
-  ShiroEnabledFilters shiroEnabledFilters;
-
-  @Inject
-  Subject subject;
+  @SuppressWarnings("unused")
+  public void injectFilters(Instance<ShiroFilter> allShiroFilters, ShiroEnabledFilters shiroEnabledFilters) {
+    this.allShiroFilters = allShiroFilters;
+    this.shiroEnabledFilters = shiroEnabledFilters;
+  }
 
   public void invokeRequestFilterChain(ContainerRequestContext requestContext) {
     try {
@@ -100,7 +101,7 @@ public class ShiroAuthorizationService extends ShiroAuthenticationService implem
       AuthorizingAnnotationHandler handler = authzCheck.getKey();
       Annotation authzSpec = authzCheck.getValue();
       try {
-        handler.assertAuthorized(authzSpec, subject);
+        handler.assertAuthorized(authzSpec, getSubject());
       } catch (AuthorizationException e) {
         unbindSubject(requestContext);
         if (e instanceof UnauthenticatedException) {
@@ -138,6 +139,7 @@ public class ShiroAuthorizationService extends ShiroAuthenticationService implem
     if (op == null) {
       op = Logical.AND;
     }
+    Subject subject = getSubject();
     if (subject == null) {
       log.warn("Shiro Subject is missing!");
       return false;
