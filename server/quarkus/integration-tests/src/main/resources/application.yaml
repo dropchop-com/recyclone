@@ -23,9 +23,6 @@ quarkus:
     recyclone-base-es-repo:
       group-id: com.dropchop.recyclone
       artifact-id: recyclone-base-es-repo
-    recyclone-base-es-service:
-      group-id: com.dropchop.recyclone
-      artifact-id: recyclone-base-es-service
 
     recyclone-events-es-model:
       group-id: com.dropchop.recyclone
@@ -48,6 +45,40 @@ quarkus:
     recyclone-events-jaxrs-internal:
       group-id: com.dropchop.recyclone
       artifact-id: recyclone-events-jaxrs-internal
+
+    recyclone-schedule-api-jaxrs-internal:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-api-jaxrs-internal
+    recyclone-schedule-api-service:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-api-service
+    recyclone-schedule-es-mapper:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-es-mapper
+    recyclone-schedule-es-model:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-es-model
+    recyclone-schedule-es-repo:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-es-repo
+    recyclone-schedule-es-service:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-es-service
+    recyclone-schedule-jaxrs-internal:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-jaxrs-internal
+    recyclone-schedule-jpa-mapper:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-jpa-mapper
+    recyclone-schedule-jpa-model:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-jpa-model
+    recyclone-schedule-jpa-repo:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-jpa-repo
+    recyclone-schedule-jpa-service:
+      group-id: com.dropchop.recyclone
+      artifact-id: recyclone-schedule-jpa-service
 
   rest:
     path: /api
@@ -75,6 +106,7 @@ quarkus:
       - com.dropchop.recyclone.base.jpa.model.marker
       - com.dropchop.recyclone.base.jpa.model.common
       - com.dropchop.recyclone.base.jpa.model.localization
+      - com.dropchop.recyclone.base.jpa.model.schedule
       - com.dropchop.recyclone.base.jpa.model.security
       - com.dropchop.recyclone.base.jpa.model.tagging
       - com.dropchop.recyclone.quarkus.it.model.entity.jpa
@@ -122,6 +154,7 @@ quarkus:
         - "*.tagging.*"
         - "*.security.*"
         - "*.events.*"
+        - "*.schedule.*"
 
     # this config is actually not needed but is here to showcase
     injection-points-config:

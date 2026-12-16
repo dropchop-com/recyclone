@@ -1,0 +1,38 @@
+{
+  "index_patterns": ["schedule_entry", "schedule_template"],
+  "priority": 10,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "uuid": { "type": "keyword" },
+        "sequenceId": { "type": "keyword" },
+        "title": { "type": "keyword" },
+        "description": { "type": "text" },
+        "lang": { "type": "keyword" },
+        "start": { "type": "date" },
+        "end": { "type": "date" },
+        "created": { "type": "date" },
+        "modified": { "type": "date" },
+        "deactivated": { "type": "date" },
+        "recurrenceRule": { "type": "keyword" },
+        "template": {
+          "properties": {
+            "uuid": { "type": "keyword" }
+          }
+        },
+        "data": {
+          "properties": {
+            "uuid": { "type": "keyword" },
+            "dataType": { "type": "keyword" },
+            "dataId": { "type": "keyword" },
+            "name": { "type": "keyword" }
+          }
+        }
+      }
+    }
+  }
+}

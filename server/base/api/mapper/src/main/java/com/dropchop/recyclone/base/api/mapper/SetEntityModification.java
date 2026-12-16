@@ -33,8 +33,9 @@ public class SetEntityModification
     boolean isCreateOrUpdate = Actions.CREATE.equals(context.getSecurityAction())
         || Actions.UPDATE.equals(context.getSecurityAction());
     if (isCreateOrUpdate) {
-      if (entity instanceof HasModified && ((HasModified) entity).getModified() == null) {
-        ((HasModified) entity).setModified(ZonedDateTime.now());
+      if (entity instanceof HasModified modified
+          && (Actions.UPDATE.equals(context.getSecurityAction()) || modified.getModified() == null)) {
+        modified.setModified(ZonedDateTime.now());
       }
       if (entity instanceof HasTranslation<?> && model instanceof HasTranslation<?>) {
         Set<? extends Translation> dtoTranslations = ((HasTranslation<?>) model).getTranslations();

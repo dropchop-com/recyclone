@@ -20,6 +20,10 @@ public abstract class FilteringMapperProvider<D extends Dto, E extends Entity, I
   }
 
   public MappingContext getMappingContextForModify(CommonExecContext<?, ?> sourceContext) {
+    return getMappingContextForModify(sourceContext, getRepository().getRootClass());
+  }
+
+  protected MappingContext getMappingContextForModify(CommonExecContext<?, ?> sourceContext, Class<?> modificationType) {
     Class<?> rootClass = getRepository().getRootClass();
     return new FilteringDtoContext()
         .of(sourceContext)
@@ -29,7 +33,7 @@ public abstract class FilteringMapperProvider<D extends Dto, E extends Entity, I
                 .forActionOnly(Constants.Actions.DELETE)
         )
         .afterMapping(
-            new SetEntityModification(rootClass)
+            new SetEntityModification(modificationType)
         )
         .afterMapping(
             new SetEntityDeactivated(rootClass)

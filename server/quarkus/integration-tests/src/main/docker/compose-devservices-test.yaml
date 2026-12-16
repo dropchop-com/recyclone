@@ -6,7 +6,7 @@ services:
     networks:
       - net
     ports:
-      - "24192:9200"
+      - "9200"
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -24,7 +24,7 @@ services:
   postgres:
     image: postgres:17
     ports:
-      - '24154:5432'
+      - "5432"
     environment:
       POSTGRES_USER: recyclone
       POSTGRES_PASSWORD: recyclone

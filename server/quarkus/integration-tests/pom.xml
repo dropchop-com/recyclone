@@ -101,6 +101,20 @@
       <artifactId>recyclone-events-es-service</artifactId>
     </dependency>
 
+    <!-- recyclone schedule -->
+    <dependency>
+      <groupId>com.dropchop.recyclone</groupId>
+      <artifactId>recyclone-schedule-jaxrs-internal</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.dropchop.recyclone</groupId>
+      <artifactId>recyclone-schedule-es-service</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.dropchop.recyclone</groupId>
+      <artifactId>recyclone-schedule-jpa-service</artifactId>
+    </dependency>
+
     <!-- test deps -->
     <dependency>
       <groupId>io.quarkus</groupId>
