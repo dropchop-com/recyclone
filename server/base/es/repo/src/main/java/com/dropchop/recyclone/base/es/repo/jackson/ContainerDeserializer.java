@@ -21,7 +21,9 @@ public class ContainerDeserializer extends JsonDeserializer<BaseContainer> {
       return (BaseContainer) ctx.handleUnexpectedToken(BaseContainer.class, p);
     }
 
-    Class<? extends BaseContainer> containerClass = node.path("key").isArray() ? CompoundContainer.class : Container.class;
+    Class<? extends BaseContainer> containerClass = node.path("key").isArray() || node.path("components").isArray()
+            ? CompoundContainer.class
+            : Container.class;
     try (JsonParser nodeParser = node.traverse(oc)) {
       nodeParser.nextToken();
       return ctx.readValue(nodeParser, containerClass);
