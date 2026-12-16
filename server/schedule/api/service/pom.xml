@@ -18,6 +18,10 @@
   </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>org.mnode.ical4j</groupId>
+      <artifactId>ical4j</artifactId>
+    </dependency>
     <!-- general -->
     <dependency>
       <groupId>jakarta.enterprise</groupId>

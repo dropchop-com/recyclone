@@ -18,6 +18,8 @@
         "created": { "type": "date" },
         "modified": { "type": "date" },
         "deactivated": { "type": "date" },
+        "timeZone": { "type": "keyword" },
+        "entryGenerateHorizon": { "type": "keyword" },
         "recurrenceRule": { "type": "keyword" },
         "template": {
           "properties": {
