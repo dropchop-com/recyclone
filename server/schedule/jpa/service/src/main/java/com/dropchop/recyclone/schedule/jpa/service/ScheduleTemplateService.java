@@ -7,6 +7,7 @@ import com.dropchop.recyclone.base.dto.model.schedule.ScheduleTemplate;
 import com.dropchop.recyclone.base.jpa.model.schedule.JpaScheduleTemplate;
 import com.dropchop.recyclone.base.jpa.repo.schedule.ScheduleTemplateMapperProvider;
 import com.dropchop.recyclone.base.jpa.repo.schedule.ScheduleTemplateRepository;
+import com.dropchop.recyclone.schedule.api.service.ScheduleGenerationLimits;
 import com.dropchop.recyclone.schedule.api.service.ScheduleValidation;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -34,11 +35,15 @@ public class ScheduleTemplateService extends CrudServiceImpl<ScheduleTemplate, J
   ScheduleTemplateMapperProvider mapperProvider;
 
   @Inject
+  ScheduleGenerationLimits limits;
+
+  @Inject
   CommonExecContext<ScheduleTemplate, ?> executionContext;
 
   @Override
   protected void save(Collection<JpaScheduleTemplate> entries) {
     ScheduleValidation.validateIntervals(entries);
+    entries.forEach(limits::validateTemplate);
     super.save(entries);
   }
 }

@@ -15,9 +15,14 @@ import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.zone.ZoneOffsetTransition;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.dropchop.recyclone.base.api.model.marker.Constants.Implementation.RECYCLONE_DEFAULT;
@@ -256,5 +261,184 @@ public class ScheduleResourceTest {
     given().auth().preemptive().basic(USER_USER, TEST_PASSWORD)
         .contentType(APPLICATION_JSON).accept(APPLICATION_JSON_DROPCHOP_RESULT)
         .body(List.of()).post(TEMPLATES).then().statusCode(401);
+    given().auth().preemptive().basic(USER_USER, TEST_PASSWORD)
+        .contentType(APPLICATION_JSON).accept(APPLICATION_JSON)
+        .body("{}").post(ENTRIES + "/generate").then().statusCode(401);
+  }
+
+  private ScheduleEntry[] generated(String id) {
+    ScheduleQueryParams query = ScheduleQueryParams.builder().and(field("sequenceId", id)).build();
+    return request(APPLICATION_JSON).body(query).post(ENTRIES + "/search").then()
+        .statusCode(200).extract().as(ScheduleEntry[].class);
+  }
+
+  @Test
+  void replacesOnlyFutureOccurrences() {
+    ZonedDateTime start = ZonedDateTime.now(ZoneOffset.UTC).plusDays(1).withNano(0);
+    ScheduleTemplate template = new ScheduleTemplate();
+    template.setStart(start.minusDays(1));
+    template.setEnd(template.getStart().plusMinutes(30));
+    template.setTitle("News");
+    template.setRecurrenceRule("FREQ=DAILY");
+    template.setEntryGenerateHorizon(Duration.ofDays(2));
+    ScheduleItem child = new ScheduleItem();
+    child.setStart(template.getStart().plusMinutes(5));
+    child.setEnd(template.getEnd());
+    child.setData(List.of(recording("channel")));
+    template.setItems(List.of(child));
+    String id = request(APPLICATION_JSON).body(List.of(template)).post(TEMPLATES).then()
+        .statusCode(200).extract().path("[0].id");
+    String path = ENTRIES + "/generate";
+    List<String> ids = List.of(id);
+    try {
+      assertEquals(Duration.ofDays(2), readTemplate(id).getEntryGenerateHorizon());
+      ScheduleEntry running = new ScheduleEntry();
+      running.setTitle("Running");
+      running.setSequenceId(id);
+      running.setTemplate(templateReference(id));
+      running.setStart(start.minusHours(25));
+      running.setEnd(start.plusHours(1));
+      String runningId = request(APPLICATION_JSON).body(List.of(running)).post(ENTRIES).then()
+          .statusCode(200).extract().path("[0].id");
+      request(APPLICATION_JSON_DROPCHOP_RESULT)
+          .body(Map.of("identifiers", ids, "generateFrom", start, "dryRun", true))
+          .post(path).then().statusCode(200).body("data.size()", equalTo(2));
+      assertEquals(1, generated(id).length);
+      ScheduleEntry[] entries = request(APPLICATION_JSON)
+          .body(Map.of("identifiers", ids, "generateFrom", start)).post(path).then()
+          .statusCode(200).extract().as(ScheduleEntry[].class);
+      assertEquals(2, entries.length);
+      assertEquals(3, generated(id).length);
+      assertEquals(start.toInstant(), entries[0].getStart().toInstant());
+      ScheduleItem item = readEntry(entries[1].getId()).getItems().getFirst();
+      assertEquals(start.plusDays(1).plusMinutes(5).toInstant(), item.getStart().toInstant());
+      assertEquals("channel", item.getData().getFirst().getDataId());
+      assertNotNull(item.getId());
+      assertNotNull(item.getData().getFirst().getId());
+      request(APPLICATION_JSON).body(Map.of("identifiers", ids, "generateFrom", start.minusDays(2)))
+          .post(path).then().statusCode(400);
+      assertEquals(3, generated(id).length);
+      request(APPLICATION_JSON)
+          .body(Map.of("identifiers", ids, "generateFrom", start, "entryGenerateHorizon", "P1D"))
+          .post(path).then().statusCode(200).body("size()", equalTo(1));
+      assertEquals(2, generated(id).length);
+      ScheduleTemplate change = templateReference(id);
+      change.setDeactivated(ZonedDateTime.now());
+      request(APPLICATION_JSON).body(List.of(change)).put(TEMPLATES).then().statusCode(200);
+      request(APPLICATION_JSON).body(Map.of("identifiers", ids)).post(path).then().statusCode(200);
+      ScheduleEntry[] remaining = generated(id);
+      assertEquals(1, remaining.length);
+      assertEquals(runningId, remaining[0].getId());
+    } finally {
+      List<ScheduleEntry> cleanup = Arrays.stream(generated(id)).map(e -> entryReference(e.getId())).toList();
+      if (!cleanup.isEmpty()) {
+        request(APPLICATION_JSON).body(cleanup).delete(ENTRIES).then().statusCode(200);
+      }
+      request(APPLICATION_JSON).body(List.of(templateReference(id))).delete(TEMPLATES).then().statusCode(200);
+    }
+  }
+
+  ZoneId defaultScheduleZone() {
+    return ZoneId.systemDefault();
+  }
+
+  private void verifyRecurrenceZone(String timeZone, ZoneId zone) {
+    ZonedDateTime future = ZonedDateTime.now(zone).plusYears(1).withNano(0);
+    ZoneOffsetTransition transition = zone.getRules().nextTransition(future.toInstant());
+    ZonedDateTime start = transition == null ? future : transition.getInstant().atZone(zone).minusDays(1).withHour(19);
+    ScheduleTemplate template = new ScheduleTemplate();
+    template.setTitle("Local news");
+    template.setStart(start.withZoneSameInstant(ZoneOffset.UTC));
+    template.setEnd(template.getStart().plusMinutes(30));
+    template.setTimeZone(timeZone);
+    template.setRecurrenceRule("FREQ=DAILY;COUNT=2");
+    String id = request(APPLICATION_JSON).body(List.of(template)).post(TEMPLATES).then()
+        .statusCode(200).extract().path("[0].id");
+    try {
+      assertEquals(timeZone, readTemplate(id).getTimeZone());
+      ScheduleEntry[] preview = request(APPLICATION_JSON)
+          .body(Map.of("identifiers", List.of(id), "generateFrom", start, "dryRun", true))
+          .post(ENTRIES + "/generate").then().statusCode(200).extract().as(ScheduleEntry[].class);
+      assertEquals(2, preview.length);
+      assertEquals(start.plusDays(1).toInstant(), preview[1].getStart().toInstant());
+      assertEquals(0, generated(id).length);
+    } finally {
+      request(APPLICATION_JSON).body(List.of(templateReference(id))).delete(TEMPLATES).then().statusCode(200);
+    }
+  }
+
+  @Test
+  void previewRespectsTemplateZoneAndCountAcrossClockChange() {
+    verifyRecurrenceZone("Europe/Ljubljana", ZoneId.of("Europe/Ljubljana"));
+  }
+
+  @Test
+  void previewUsesDefaultZoneWithoutPersistingIt() {
+    verifyRecurrenceZone(null, defaultScheduleZone());
+  }
+
+  @Test
+  void rejectsInvalidTemplateZoneBeforeSaving() {
+    ScheduleTemplate template = createTemplate("Local news");
+    String id = template.getId();
+    try {
+      ScheduleTemplate change = templateReference(id);
+      change.setTimeZone("Invalid/Zone");
+      request(APPLICATION_JSON).body(List.of(change)).put(TEMPLATES).then().statusCode(400);
+      assertEquals(template.getTimeZone(), readTemplate(id).getTimeZone());
+    } finally {
+      request(APPLICATION_JSON).body(List.of(templateReference(id))).delete(TEMPLATES).then().statusCode(200);
+    }
+  }
+
+  int minimumMinutes() {
+    return 5;
+  }
+
+  int maximumDays() {
+    return 31;
+  }
+
+  @Test
+  void enforcesGenerationLimitsBeforeReplacingEntries() {
+    ZonedDateTime start = ZonedDateTime.now(ZoneOffset.UTC).plusDays(1).withMinute(0).withSecond(0).withNano(0);
+    Duration maximum = Duration.ofDays(maximumDays());
+    ScheduleTemplate template = new ScheduleTemplate();
+    template.setTitle("Short bulletin");
+    template.setStart(start);
+    template.setEnd(start.plusMinutes(1));
+    template.setRecurrenceRule("FREQ=MINUTELY;INTERVAL=" + minimumMinutes() + ";COUNT=2");
+    template.setEntryGenerateHorizon(maximum);
+    String id = request(APPLICATION_JSON).body(List.of(template)).post(TEMPLATES).then()
+        .statusCode(200).extract().path("[0].id");
+    String path = ENTRIES + "/generate";
+    Map<String, Object> params = Map.of("identifiers", List.of(id), "generateFrom", start);
+    try {
+      request(APPLICATION_JSON).body(params).post(path).then().statusCode(200).body("size()", equalTo(2));
+      ScheduleTemplate change = templateReference(id);
+      change.setRecurrenceRule("FREQ=SECONDLY;INTERVAL=" + (minimumMinutes() * 60 - 1));
+      request(APPLICATION_JSON).body(List.of(change)).put(TEMPLATES).then().statusCode(400);
+      assertEquals(template.getRecurrenceRule(), readTemplate(id).getRecurrenceRule());
+
+      Duration excessive = maximum.plusSeconds(1);
+      change = templateReference(id);
+      change.setEntryGenerateHorizon(excessive);
+      request(APPLICATION_JSON).body(List.of(change)).put(TEMPLATES).then().statusCode(400);
+      assertEquals(maximum, readTemplate(id).getEntryGenerateHorizon());
+      request(APPLICATION_JSON).body(Map.of("identifiers", List.of(id), "entryGenerateHorizon", excessive.toString()))
+          .post(path).then().statusCode(400);
+
+      change = templateReference(id);
+      change.setRecurrenceRule("FREQ=HOURLY;BYMINUTE=0,1;COUNT=2");
+      request(APPLICATION_JSON).body(List.of(change)).put(TEMPLATES).then().statusCode(200);
+      request(APPLICATION_JSON).body(params).post(path).then().statusCode(400);
+      assertEquals(2, generated(id).length);
+    } finally {
+      List<ScheduleEntry> cleanup = Arrays.stream(generated(id)).map(e -> entryReference(e.getId())).toList();
+      if (!cleanup.isEmpty()) {
+        request(APPLICATION_JSON).body(cleanup).delete(ENTRIES).then().statusCode(200);
+      }
+      request(APPLICATION_JSON).body(List.of(templateReference(id))).delete(TEMPLATES).then().statusCode(200);
+    }
   }
 }

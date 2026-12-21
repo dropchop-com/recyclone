@@ -9,6 +9,7 @@ import io.quarkus.test.junit.TestProfile;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.Test;
 
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,11 +52,29 @@ public class ElasticScheduleResourceTest extends ScheduleResourceTest {
     }
   }
 
+  @Override
+  ZoneId defaultScheduleZone() {
+    return ZoneId.of("America/New_York");
+  }
+
+  @Override
+  int minimumMinutes() {
+    return 10;
+  }
+
+  @Override
+  int maximumDays() {
+    return 14;
+  }
+
   public static class ElasticProfile implements QuarkusTestProfile {
 
     @Override
     public Map<String, String> getConfigOverrides() {
       return Map.of(
+          "recyclone.schedule.min-recurrence-interval", "PT10M",
+          "recyclone.schedule.max-entry-generate-horizon", "P14D",
+          "recyclone.schedule.time-zone", "America/New_York",
           "quarkus.recyclone.injection-points-config.target-qualifier", RECYCLONE_ES_DEFAULT
       );
     }

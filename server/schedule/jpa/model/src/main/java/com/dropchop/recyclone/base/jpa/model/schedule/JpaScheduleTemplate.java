@@ -9,6 +9,8 @@ import jakarta.persistence.Entity;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Duration;
+
 /**
  * @author Armando Ota <armando.ota@dropchop.com> on 15. 12. 2026
  * @author Nikola Ivačič <nikola.ivacic@dropchop.com> on 15. 12. 2026
@@ -22,4 +24,10 @@ public class JpaScheduleTemplate extends JpaScheduleItem
 
   @Column(name = "recurrence_rule", length = 2048)
   private String recurrenceRule;
+
+  @Column(name = "entry_generate_horizon")
+  private Duration entryGenerateHorizon;
+
+  @Column(name = "time_zone")
+  private String timeZone;
 }

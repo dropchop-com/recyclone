@@ -53,7 +53,7 @@ public class PermissionAnnotationHandler extends AuthorizingAnnotationHandler{
       return;
     }
     if (Logical.AND.equals(rpAnnotation.logical())) {
-      getSubject().checkPermissions(perms);
+      subject.checkPermissions(perms);
       return;
     }
     if (Logical.OR.equals(rpAnnotation.logical())) {

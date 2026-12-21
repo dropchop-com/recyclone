@@ -6,6 +6,7 @@ import com.dropchop.recyclone.base.api.model.security.Constants.Actions;
 import com.dropchop.recyclone.base.api.model.security.Constants.Domains;
 import com.dropchop.recyclone.base.api.model.security.annotations.RequiresAuthentication;
 import com.dropchop.recyclone.base.api.model.security.annotations.RequiresPermissions;
+import com.dropchop.recyclone.base.dto.model.invoke.ScheduleGenerationParams;
 import com.dropchop.recyclone.base.dto.model.invoke.ScheduleQueryParams;
 import com.dropchop.recyclone.base.dto.model.rest.Result;
 import com.dropchop.recyclone.base.dto.model.schedule.ScheduleEntry;
@@ -93,4 +94,28 @@ public interface ScheduleEntryResource {
   @Produces(APPLICATION_JSON)
   @RequiresPermissions(Domains.Schedule.ENTRY + PERM_DELIM + Actions.DELETE)
   List<ScheduleEntry> deleteRest(List<ScheduleEntry> entries);
+
+  @POST
+  @Path("generate")
+  @Produces(APPLICATION_JSON_DROPCHOP_RESULT)
+  @DynamicExecContext(value = ScheduleGenerationParams.class, dataClass = ScheduleEntry.class, internal = true)
+  @RequiresPermissions({
+      Domains.Schedule.TEMPLATE + PERM_DELIM + Actions.VIEW,
+      Domains.Schedule.ENTRY + PERM_DELIM + Actions.VIEW,
+      Domains.Schedule.ENTRY + PERM_DELIM + Actions.CREATE,
+      Domains.Schedule.ENTRY + PERM_DELIM + Actions.DELETE
+  })
+  Result<ScheduleEntry> generate(ScheduleGenerationParams params);
+
+  @POST
+  @Path("generate")
+  @Produces(APPLICATION_JSON)
+  @DynamicExecContext(value = ScheduleGenerationParams.class, dataClass = ScheduleEntry.class, internal = true)
+  @RequiresPermissions({
+      Domains.Schedule.TEMPLATE + PERM_DELIM + Actions.VIEW,
+      Domains.Schedule.ENTRY + PERM_DELIM + Actions.VIEW,
+      Domains.Schedule.ENTRY + PERM_DELIM + Actions.CREATE,
+      Domains.Schedule.ENTRY + PERM_DELIM + Actions.DELETE
+  })
+  List<ScheduleEntry> generateRest(ScheduleGenerationParams params);
 }
